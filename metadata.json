@@ -1,0 +1,6 @@
+{
+  "name": "TermMCP",
+  "description": "AI browser automation studio with official web sessions for Instagram, Telegram, and WhatsApp, custom MCP providers, downloadable Linux workspace terminal, and multi-provider AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

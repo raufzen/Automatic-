@@ -1,0 +1,53 @@
+<resources>
+    <string name="app_name">TermMCP</string>
+
+    <!-- Navigation -->
+    <string name="nav_agent">Agent</string>
+    <string name="nav_browser">Browser</string>
+    <string name="nav_terminal">Terminal</string>
+    <string name="nav_hub">MCP &amp; AI</string>
+
+    <!-- Agent / Automation -->
+    <string name="agent_title">TermMCP Studio</string>
+    <string name="agent_subtitle">Browser MCP, Linux Shell &amp; Multi-AI Automation</string>
+    <string name="agent_input_hint">Give an automation command (e.g., Open WhatsApp Web &amp; check login)…</string>
+    <string name="agent_send_cd">Run AI automation command</string>
+    <string name="agent_create_workflow">New Workflow</string>
+    <string name="agent_saved_workflows">Automation Workflows</string>
+    <string name="agent_quick_commands">Quick Actions</string>
+    <string name="agent_empty_chat">Log in via Browser tab for Instagram, Telegram, or WhatsApp, then issue AI commands here.</string>
+
+    <!-- Browser MCP -->
+    <string name="browser_url_hint">Enter https:// URL…</string>
+    <string name="browser_desktop_mode">Desktop UA</string>
+    <string name="browser_mobile_mode">Mobile UA</string>
+    <string name="browser_back_cd">Navigate back</string>
+    <string name="browser_forward_cd">Navigate forward</string>
+    <string name="browser_reload_cd">Reload page</string>
+    <string name="browser_mcp_inspect">MCP DOM</string>
+    <string name="browser_mcp_status">Session</string>
+    <string name="browser_whatsapp">WhatsApp</string>
+    <string name="browser_telegram">Telegram</string>
+    <string name="browser_instagram">Instagram</string>
+
+    <!-- Terminal & Linux Env -->
+    <string name="linux_setup_title">Linux Environment</string>
+    <string name="linux_setup_subtitle">Download and initialize your on-device Linux rootfs workspace for terminal &amp; MCP scripting.</string>
+    <string name="linux_download_cta">Download Linux Environment</string>
+    <string name="linux_continue_cta">Continue to Terminal</string>
+    <string name="linux_cancel_cta">Cancel Download</string>
+    <string name="linux_reinstall_cta">Manage Environment</string>
+    <string name="terminal_input_hint">Enter Linux or mcp command…</string>
+    <string name="terminal_run_cd">Execute terminal command</string>
+    <string name="terminal_clear_cd">Clear terminal output</string>
+
+    <!-- MCP & AI Hub -->
+    <string name="hub_ai_providers_title">AI Engine Providers</string>
+    <string name="hub_builtin_mcp_title">Built-in MCP Servers</string>
+    <string name="hub_custom_mcp_title">Custom MCP Providers</string>
+    <string name="hub_add_mcp">Add MCP</string>
+    <string name="hub_recent_logs">Recent MCP Execution Logs</string>
+    <string name="hub_secrets_hint">Each user enters their own API keys (Grok/xAI, OpenAI, Anthropic, or custom Gemini) directly below — encrypted locally on-device with Android Keystore. Built-in Gemini also works with zero key via Firebase AI Logic.</string>
+    <string name="hub_configure_key">API Key</string>
+    <string name="hub_update_key">Update Key</string>
+</resources>
