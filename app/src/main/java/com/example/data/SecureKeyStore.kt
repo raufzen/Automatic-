@@ -37,8 +37,14 @@ class SecureKeyStore(context: Context) {
             clearApiKey(provider)
             return
         }
-        val encrypted = encrypt(trimmed)
-        prefs.edit().putString(prefKey(provider), encrypted).apply()
+        try {
+            val encrypted = encrypt(trimmed)
+            prefs.edit().putString(prefKey(provider), encrypted).apply()
+        } catch (e: Exception) {
+            // AndroidKeyStore can fail on some devices (key invalidated after
+            // lock-screen change, etc.). Never crash the settings UI for it.
+            Log.w(TAG, "Unable to encrypt provider key; keeping previous value", e)
+        }
     }
 
     fun getApiKey(provider: AiProviderId): String {

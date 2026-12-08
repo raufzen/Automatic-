@@ -5,6 +5,7 @@ import com.example.data.SecureKeyStore
 import com.example.model.AiProviderId
 import com.example.model.McpToolDescriptor
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.QuotaExceededException
@@ -100,9 +101,24 @@ class AiAutomationEngine(
             }
         )
 
+    /**
+     * True only when FirebaseApp was successfully initialized with a real
+     * google-services config. Builds without google-services.json (or with the
+     * CI placeholder) must report Firebase AI as unavailable instead of
+     * crashing later inside the Firebase SDK.
+     */
+    fun isFirebaseAvailable(): Boolean {
+        return try {
+            FirebaseApp.getInstance()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     fun isProviderConfigured(provider: AiProviderId): Boolean {
         return when (provider) {
-            AiProviderId.GEMINI_FIREBASE -> true
+            AiProviderId.GEMINI_FIREBASE -> isFirebaseAvailable() || hasUserCustomKey(provider)
             AiProviderId.XAI_GROK,
             AiProviderId.OPENAI_CODEX,
             AiProviderId.ANTHROPIC_CLAUDE -> secureKeyStore.hasApiKey(provider)
@@ -234,9 +250,27 @@ class AiAutomationEngine(
         transcript: List<Pair<String, String>>,
         onStreamChunk: (String) -> Unit
     ): String = withContext(Dispatchers.IO) {
+        // Gemini requires the first content to be a user turn and roles to
+        // alternate; normalize chat history that may start with the assistant
+        // or contain consecutive same-role messages.
+        val normalized = mutableListOf<Pair<String, String>>()
+        for ((role, text) in transcript) {
+            val geminiRole = if (role == "assistant") "model" else "user"
+            val last = normalized.lastOrNull()
+            if (last != null && last.first == geminiRole) {
+                normalized[normalized.lastIndex] = geminiRole to (last.second + "\n" + text)
+            } else {
+                normalized.add(geminiRole to text)
+            }
+        }
+        while (normalized.firstOrNull()?.first == "model") {
+            normalized.removeAt(0)
+        }
+        if (normalized.isEmpty()) {
+            normalized.add("user" to "Hello")
+        }
         val contents = JSONArray().apply {
-            transcript.forEach { (role, text) ->
-                val geminiRole = if (role == "assistant") "model" else "user"
+            normalized.forEach { (geminiRole, text) ->
                 put(
                     JSONObject()
                         .put("role", geminiRole)
@@ -248,7 +282,8 @@ class AiAutomationEngine(
             put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt))))
             put("contents", contents)
         }
-        val safeModel = model.trim().ifBlank { "gemini-3.5-flash-lite" }
+        val safeModel = model.trim().replace(Regex("[^A-Za-z0-9._-]"), "")
+            .ifBlank { "gemini-3.5-flash-lite" }
         val req = Request.Builder()
             .url("https://generativelanguage.googleapis.com/v1beta/models/$safeModel:generateContent")
             .header("x-goog-api-key", apiKey.trim())
@@ -291,6 +326,13 @@ class AiAutomationEngine(
             transcript.forEach { (role, text) ->
                 appendLine("${role.uppercase()}: $text")
             }
+        }
+
+        if (!isFirebaseAvailable()) {
+            throw IllegalStateException(
+                "Firebase AI is not configured in this build (missing google-services.json). " +
+                    "Add a real google-services.json, or set your own Gemini API key in MCP & AI Hub."
+            )
         }
 
         val primary = getOrCreatePrimaryGemini(modelName)

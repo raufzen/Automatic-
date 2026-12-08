@@ -77,6 +77,7 @@ import com.example.ui.theme.CyanSecondary
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.ErrorCoral
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import java.util.Locale
 
 @Composable
 fun LinuxTerminalScreen(
@@ -269,14 +270,14 @@ private fun LinuxEnvironmentInstallerView(
                             ) {
                                 Text(
                                     text = "${(downloadState.progressFraction * 100).toInt()}% · ${
-                                        String.format("%.1f / %.0f MB", downloadState.downloadedMb, downloadState.totalMb)
+                                        String.format(Locale.US, "%.1f / %.0f MB", downloadState.downloadedMb, downloadState.totalMb)
                                     }",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = CyanSecondary
                                 )
                                 if (downloadState.speedMbps > 0f) {
                                     Text(
-                                        text = "${String.format("%.2f", downloadState.speedMbps)} MB/s",
+                                        text = "${String.format(Locale.US, "%.2f", downloadState.speedMbps)} MB/s",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = EmeraldPrimary
                                     )
@@ -657,8 +658,8 @@ private fun InteractiveTerminalView(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = EmeraldPrimary.copy(alpha = 0.7f),
                         unfocusedBorderColor = Color.White.copy(alpha = 0.16f),
-                        focusedContainerColor = Color(0x66040712),
-                        unfocusedContainerColor = Color(0x52040712)
+                        focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.32f)
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(

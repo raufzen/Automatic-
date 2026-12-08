@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -64,19 +65,32 @@ fun LiquidGlassBackdrop(
         label = "driftB"
     )
 
-    Box(modifier = modifier.fillMaxSize().background(ObsidianBg)) {
+    val schemeBackground = MaterialTheme.colorScheme.background
+    val isDarkBackdrop = (0.299f * schemeBackground.red +
+        0.587f * schemeBackground.green +
+        0.114f * schemeBackground.blue) < 0.5f
+
+    Box(modifier = modifier.fillMaxSize().background(schemeBackground)) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
 
-            // Deep midnight indigo vertical gradient base
+            // Deep midnight indigo gradient in dark mode; soft pearl gradient in light mode.
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF060B1A),
-                        Color(0xFF040712),
-                        Color(0xFF070D1D)
-                    )
+                    colors = if (isDarkBackdrop) {
+                        listOf(
+                            Color(0xFF060B1A),
+                            Color(0xFF040712),
+                            Color(0xFF070D1D)
+                        )
+                    } else {
+                        listOf(
+                            Color(0xFFEAF2FF),
+                            Color(0xFFF6F8FB),
+                            Color(0xFFE8F6F1)
+                        )
+                    }
                 )
             )
 
@@ -146,14 +160,26 @@ fun LiquidGlassSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape: Shape = RoundedCornerShape(cornerRadius)
-    val baseFillTop = if (elevated) Color.White.copy(alpha = 0.17f) else Color.White.copy(alpha = 0.11f)
-    val baseFillMid = Color(0xFF0E1830).copy(alpha = if (elevated) 0.62f else 0.56f)
+    val schemeSurface = MaterialTheme.colorScheme.surface
+    val isDarkSurface = (0.299f * schemeSurface.red +
+        0.587f * schemeSurface.green +
+        0.114f * schemeSurface.blue) < 0.5f
+    val baseFillTop = if (elevated) {
+        Color.White.copy(alpha = if (isDarkSurface) 0.17f else 0.55f)
+    } else {
+        Color.White.copy(alpha = if (isDarkSurface) 0.11f else 0.38f)
+    }
+    val baseFillMid = if (isDarkSurface) {
+        Color(0xFF0E1830).copy(alpha = if (elevated) 0.62f else 0.56f)
+    } else {
+        Color.White.copy(alpha = if (elevated) 0.72f else 0.58f)
+    }
     val baseFillBottom = (accentTint ?: AuroraCyan).copy(alpha = if (elevated) 0.14f else 0.08f)
 
     val borderBrush = Brush.linearGradient(
         colors = listOf(
-            GlassHighlightTop,
-            Color.White.copy(alpha = 0.12f),
+            if (isDarkSurface) GlassHighlightTop else Color(0xFF64748B).copy(alpha = 0.40f),
+            if (isDarkSurface) Color.White.copy(alpha = 0.12f) else Color(0xFF94A3B8).copy(alpha = 0.22f),
             (accentTint ?: GlassHighlightBottom).copy(alpha = 0.42f)
         )
     )
@@ -206,6 +232,10 @@ fun LiquidGlassPill(
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val schemeSurface = MaterialTheme.colorScheme.surface
+    val isDarkPill = (0.299f * schemeSurface.red +
+        0.587f * schemeSurface.green +
+        0.114f * schemeSurface.blue) < 0.5f
     val shape = RoundedCornerShape(50)
     val bgBrush = if (selected) {
         Brush.linearGradient(
@@ -216,17 +246,28 @@ fun LiquidGlassPill(
         )
     } else {
         Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.12f),
-                Color(0xFF0E172A).copy(alpha = 0.52f)
-            )
+            colors = if (isDarkPill) {
+                listOf(
+                    Color.White.copy(alpha = 0.12f),
+                    Color(0xFF0E172A).copy(alpha = 0.52f)
+                )
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.60f),
+                    accent.copy(alpha = 0.10f)
+                )
+            }
         )
     }
 
     val borderBrush = Brush.linearGradient(
         colors = listOf(
-            if (selected) accent.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.38f),
-            if (selected) Color.White.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.10f)
+            if (selected) accent.copy(alpha = 0.85f)
+            else if (isDarkPill) Color.White.copy(alpha = 0.38f)
+            else Color(0xFF64748B).copy(alpha = 0.35f),
+            if (selected) Color.White.copy(alpha = 0.45f)
+            else if (isDarkPill) Color.White.copy(alpha = 0.10f)
+            else Color(0xFF94A3B8).copy(alpha = 0.20f)
         )
     )
 

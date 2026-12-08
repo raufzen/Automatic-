@@ -64,6 +64,7 @@ import com.example.ui.components.LiquidGlassSurface
 import com.example.ui.theme.AuroraCyan
 import com.example.ui.theme.CyanSecondary
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.ErrorCoral
 import com.example.ui.theme.InstagramPink
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.TelegramBlue
@@ -214,8 +215,8 @@ fun BrowserMcpScreen(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = EmeraldPrimary.copy(alpha = 0.7f),
                             unfocusedBorderColor = Color.White.copy(alpha = 0.16f),
-                            focusedContainerColor = Color(0x66040712),
-                            unfocusedContainerColor = Color(0x52040712)
+                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.32f)
                         ),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                         keyboardActions = KeyboardActions(
@@ -249,6 +250,41 @@ fun BrowserMcpScreen(
                     .height(3.dp)
                     .clip(RoundedCornerShape(2.dp))
             )
+        }
+
+        // Error state: main-frame load failures stay visible until retry/navigation.
+        if (!browserState.loadError.isNullOrBlank()) {
+            LiquidGlassSurface(
+                cornerRadius = 18.dp,
+                accentTint = ErrorCoral,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = browserState.loadError.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    LiquidGlassPill(
+                        accent = ErrorCoral,
+                        selected = true,
+                        onClick = { browserController.reload() },
+                        modifier = Modifier.testTag("browser_reload_error_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.browser_reload_cd),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ErrorCoral,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
         }
 
         // Persistent Official Chromium WebView framed in rounded Liquid Glass bezel

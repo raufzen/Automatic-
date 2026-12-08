@@ -7,6 +7,7 @@ import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import kotlin.coroutines.resume
 
@@ -163,9 +165,27 @@ class BrowserMcpController(private val appContext: Context) {
                         it.copy(
                             currentUrl = url ?: it.currentUrl,
                             isLoading = true,
+                            loadError = null,
                             canGoBack = view?.canGoBack() ?: false,
                             canGoForward = view?.canGoForward() ?: false
                         )
+                    }
+                }
+
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?
+                ) {
+                    if (request?.isForMainFrame == true) {
+                        _sessionState.update {
+                            it.copy(
+                                isLoading = false,
+                                loadProgress = 0,
+                                loadError = error?.description?.toString()
+                                    ?: "Page failed to load. Check your connection and try Reload."
+                            )
+                        }
                     }
                 }
 
@@ -453,12 +473,14 @@ class BrowserMcpController(private val appContext: Context) {
 
     private suspend fun evaluateJsSafe(script: String): String {
         val wv = webView ?: return "Browser tab has not been opened yet. Navigate first or open the Browser tab."
-        return suspendCancellableCoroutine { cont ->
-            wv.evaluateJavascript(script) { raw ->
-                val cleaned = decodeJsResult(raw)
-                if (cont.isActive) cont.resume(cleaned)
+        return withTimeoutOrNull(10_000L) {
+            suspendCancellableCoroutine { cont ->
+                wv.evaluateJavascript(script) { raw ->
+                    val cleaned = decodeJsResult(raw)
+                    if (cont.isActive) cont.resume(cleaned)
+                }
             }
-        }
+        } ?: "Browser evaluation timed out (page may still be loading). Try again in a moment."
     }
 
     private fun decodeJsResult(raw: String?): String {

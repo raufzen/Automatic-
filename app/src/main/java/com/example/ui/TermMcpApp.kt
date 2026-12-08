@@ -1,9 +1,16 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -53,6 +61,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.example.ui.components.LiquidGlassBackdrop
 import com.example.ui.components.LiquidGlassPill
 import com.example.ui.components.LiquidGlassSurface
@@ -139,7 +149,7 @@ fun TermMcpApp(viewModel: WorkbenchViewModel) {
                 ) {
                     if (useRail) {
                         NavigationRail(
-                            containerColor = Color(0x880B1325),
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
                             modifier = Modifier.statusBarsPadding()
                         ) {
                             WorkbenchTab.entries.forEach { tab ->
@@ -161,7 +171,17 @@ fun TermMcpApp(viewModel: WorkbenchViewModel) {
                     }
 
                     Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                        when (activeTab) {
+                        AnimatedContent(
+                            targetState = activeTab,
+                            transitionSpec = {
+                                (fadeIn(animationSpec = tween(180)) +
+                                    slideInHorizontally(animationSpec = tween(180)) { it / 8 }) togetherWith
+                                    (fadeOut(animationSpec = tween(140)) +
+                                        slideOutHorizontally(animationSpec = tween(140)) { -it / 8 })
+                            },
+                            label = "workbench_tab_content"
+                        ) { tab ->
+                        when (tab) {
                             WorkbenchTab.AGENT -> AgentAutomationScreen(
                                 preferences = preferences,
                                 browserState = browserState,
@@ -200,12 +220,17 @@ fun TermMcpApp(viewModel: WorkbenchViewModel) {
                                 }
                             )
 
-                            WorkbenchTab.TERMINAL -> LinuxTerminalScreen(
+                            WorkbenchTab.TERMINAL -> {
+                                // StatFs is disk IO; keep it off the composition/main path.
+                                val storageMb by produceState(initialValue = 0L, linuxState.status) {
+                                    value = withContext(Dispatchers.IO) {
+                                        viewModel.linuxEnvManager.getAvailableStorageMb()
+                                    }
+                                }
+                                LinuxTerminalScreen(
                                 showInstaller = showLinuxInstaller,
                                 downloadState = linuxState,
-                                availableStorageMb = remember(linuxState.status) {
-                                    viewModel.linuxEnvManager.getAvailableStorageMb()
-                                },
+                                availableStorageMb = storageMb,
                                 terminalLines = terminalLines,
                                 promptPrefix = terminalPrompt,
                                 onSelectDistro = { viewModel.selectLinuxDistro(it) },
@@ -216,7 +241,8 @@ fun TermMcpApp(viewModel: WorkbenchViewModel) {
                                 onResetEnvironment = { viewModel.resetLinuxEnvironment() },
                                 onExecuteCommand = { viewModel.executeTerminalCommand(it) },
                                 onClearTerminal = { viewModel.clearTerminal() }
-                            )
+                                )
+                            }
 
                             WorkbenchTab.HUB -> McpAiHubScreen(
                                 preferences = preferences,
@@ -239,6 +265,7 @@ fun TermMcpApp(viewModel: WorkbenchViewModel) {
                                 onDeleteCustomMcp = { viewModel.deleteCustomMcp(it) },
                                 onClearLogs = { viewModel.clearLogs() }
                             )
+                        }
                         }
                     }
                 }
@@ -275,7 +302,7 @@ private fun LiquidGlassFloatingDock(
                 WorkbenchTab.entries.forEach { tab ->
                     val selected = activeTab == tab
                     val tint by animateColorAsState(
-                        targetValue = if (selected) EmeraldPrimary else TextSecondary,
+                        targetValue = if (selected) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                         label = "tab_tint"
                     )

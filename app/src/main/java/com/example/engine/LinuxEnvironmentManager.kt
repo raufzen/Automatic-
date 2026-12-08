@@ -18,6 +18,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class LinuxEnvironmentManager(private val appContext: Context) {
@@ -119,12 +120,14 @@ class LinuxEnvironmentManager(private val appContext: Context) {
             val archiveFile = File(downloadsDir, "${profile.id}.tar.gz")
 
             val fallbackUrl = "https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/aarch64/alpine-minirootfs-3.21.3-aarch64.tar.gz"
+            var usedFallbackMirror = false
             val downloadedBytes = try {
                 streamArchive(profile.archiveUrl, archiveFile, profile)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 if (profile.archiveUrl != fallbackUrl) {
+                    usedFallbackMirror = true
                     _downloadState.update {
                         it.copy(stageMessage = "Primary mirror busy, switching to Alpine official CDN mirror…")
                     }
@@ -147,7 +150,7 @@ class LinuxEnvironmentManager(private val appContext: Context) {
                 throw IllegalStateException("Downloaded rootfs archive failed gzip header verification.")
             }
 
-            provisionWorkspaceFhs(profile, archiveFile, downloadedBytes)
+            provisionWorkspaceFhs(profile, archiveFile, downloadedBytes, usedFallbackMirror)
 
             _downloadState.value = LinuxDownloadState(
                 status = LinuxEnvStatus.READY,
@@ -225,7 +228,7 @@ class LinuxEnvironmentManager(private val appContext: Context) {
                                     downloadedMb = realDoneMb,
                                     totalMb = realTotalMb,
                                     speedMbps = speedMbPerSec,
-                                    stageMessage = "Downloading rootfs archive (${String.format("%.1f", realDoneMb)} / ${String.format("%.1f", realTotalMb)} MB)…"
+                                    stageMessage = "Downloading rootfs archive (${String.format(Locale.US, "%.1f", realDoneMb)} / ${String.format(Locale.US, "%.1f", realTotalMb)} MB)…"
                                 )
                             }
                         }
@@ -249,7 +252,8 @@ class LinuxEnvironmentManager(private val appContext: Context) {
     private fun provisionWorkspaceFhs(
         profile: LinuxDistroProfile,
         archiveFile: File,
-        archiveBytes: Long
+        archiveBytes: Long,
+        usedFallbackMirror: Boolean = false
     ) {
         val dirs = listOf(
             "root",
@@ -274,6 +278,7 @@ class LinuxEnvironmentManager(private val appContext: Context) {
             ROOTFS_ARCHIVE="${archiveFile.name}"
             ARCHIVE_BYTES=$archiveBytes
             WORKSPACE_PROFILE_MB=${profile.nominalSizeMb}
+            NOTE_FALLBACK_ARCHIVE=${if (usedFallbackMirror) "primary mirror unavailable; Alpine CDN fallback archive used" else "primary mirror archive"}
             """.trimIndent() + "\n"
         )
 
@@ -330,6 +335,8 @@ class LinuxEnvironmentManager(private val appContext: Context) {
     }
 
     fun resetEnvironment() {
+        activeCall?.cancel()
+        activeCall = null
         rootDir.listFiles()?.forEach { it.deleteRecursively() }
         _downloadState.update {
             it.copy(
@@ -344,5 +351,5 @@ class LinuxEnvironmentManager(private val appContext: Context) {
     }
 
     private fun formatSizeMb(bytes: Long): String =
-        String.format("%.2f MB", bytes / (1024.0 * 1024.0))
+        String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0))
 }

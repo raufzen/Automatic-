@@ -1,18 +1,27 @@
-*.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+# OS noise
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+Thumbs.db
+
+# Gradle / Android build output
+.gradle/
+build/
+*/build/
+.kotlin/
+.externalNativeBuild/
+.cxx/
+captures/
+*.iml
+.idea/
 local.properties
+
+# Secrets & signing material — never commit these.
+# In CI they come from GitHub Secrets (see .github/workflows/android.yml).
 .env
+.env.*
+!.env.example
+google-services.json
+*.jks
+*.keystore
+release.keystore
 debug.keystore
+keystore.properties

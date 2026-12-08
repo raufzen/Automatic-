@@ -220,6 +220,8 @@ class WorkbenchViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun resetLinuxEnvironment() {
+        downloadJob?.cancel()
+        downloadJob = null
         viewModelScope.launch {
             linuxEnvManager.resetEnvironment()
             repository.setLinuxInstalled(false, linuxDownloadState.value.selectedDistroId)
@@ -239,10 +241,17 @@ class WorkbenchViewModel(application: Application) : AndroidViewModel(applicatio
         appendTerminalOutput("$prompt $cmd", isCommand = true)
 
         viewModelScope.launch {
-            val output = terminalEngine.execute(cmd)
+            val output = try {
+                terminalEngine.execute(cmd)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                "Terminal error: ${e.localizedMessage ?: "command failed"}"
+            }
             _terminalPrompt.value = terminalEngine.currentPrompt()
             if (output.isNotBlank()) {
-                val isErr = output.startsWith("bash:") || output.startsWith("Blocked") || output.startsWith("curl error")
+                val isErr = output.startsWith("bash:") || output.startsWith("Blocked") ||
+                    output.startsWith("curl error") || output.startsWith("Terminal error:")
                 appendTerminalOutput(output, isError = isErr)
             }
             repository.logEvent("linux-terminal", cmd.take(60), output.take(300), !output.startsWith("bash:"))
@@ -414,7 +423,10 @@ class WorkbenchViewModel(application: Application) : AndroidViewModel(applicatio
     fun createWorkflow(title: String, platform: String, promptCommand: String) {
         val cleanTitle = title.trim()
         val cleanPrompt = promptCommand.trim()
-        if (cleanTitle.isEmpty() || cleanPrompt.isEmpty()) return
+        if (cleanTitle.isEmpty() || cleanPrompt.isEmpty()) {
+            _statusBanner.value = "Workflow title and command are required."
+            return
+        }
         viewModelScope.launch {
             repository.addWorkflow(
                 AutomationWorkflowEntity(
@@ -486,13 +498,18 @@ class WorkbenchViewModel(application: Application) : AndroidViewModel(applicatio
                     val r = if (m.role == "assistant") "assistant" else "user"
                     transcript.add(r to m.content)
                 }
+                // Providers such as Gemini reject histories that start with an
+                // assistant turn; drop leading assistant entries.
+                while (transcript.firstOrNull()?.first == "assistant") {
+                    transcript.removeAt(0)
+                }
 
                 var finalReply = ""
                 var step = 0
                 val maxToolSteps = 8
 
                 while (step <= maxToolSteps) {
-                    _autonomousStepLabel.value = "Auto-Pilot · Step ${step + 1}/$maxToolSteps · Thinking…"
+                    _autonomousStepLabel.value = "Auto-Pilot · Step ${minOf(step + 1, maxToolSteps)}/$maxToolSteps · Thinking…"
                     val assistantMsgId = msgIdGen.getAndIncrement()
                     _chatMessages.update {
                         it + AgentChatMessage(

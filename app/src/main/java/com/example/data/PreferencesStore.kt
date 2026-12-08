@@ -3,12 +3,15 @@ package com.example.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.AiProviderId
 import com.example.model.LinuxDistroCatalog
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 private val Context.dataStore by preferencesDataStore(name = "termmcp_prefs")
 
@@ -37,7 +40,16 @@ class PreferencesStore(private val context: Context) {
         val INSTALLED_LINUX_DISTRO = stringPreferencesKey("installed_linux_distro")
     }
 
-    val preferencesFlow: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
+    val preferencesFlow: Flow<AppPreferences> = context.dataStore.data
+        .catch { error ->
+            // A corrupted DataStore must not crash app startup; fall back to defaults.
+            if (error is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw error
+            }
+        }
+        .map { prefs ->
         val provider = prefs[Keys.ACTIVE_PROVIDER]?.let { name ->
             AiProviderId.entries.firstOrNull { it.name == name }
         } ?: AiProviderId.GEMINI_FIREBASE

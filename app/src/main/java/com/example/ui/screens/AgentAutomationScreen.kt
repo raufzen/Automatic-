@@ -122,7 +122,9 @@ fun AgentAutomationScreen(
 
     LaunchedEffect(chatMessages.size) {
         if (chatMessages.isNotEmpty()) {
-            listState.animateScrollToItem(chatMessages.size)
+            // LazyColumn items: hero (0), workflows (1), then one item per chat
+            // message, so the last message index is size + 1.
+            listState.animateScrollToItem(chatMessages.size + 1)
         }
     }
 
@@ -372,8 +374,8 @@ fun AgentAutomationScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = EmeraldPrimary.copy(alpha = 0.7f),
                         unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
-                        focusedContainerColor = Color(0x66040712),
-                        unfocusedContainerColor = Color(0x52040712)
+                        focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.32f)
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(
@@ -836,7 +838,7 @@ private fun CreateWorkflowDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xEB0E172C),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text("Create Autonomous Workflow", style = MaterialTheme.typography.titleLarge)
         },

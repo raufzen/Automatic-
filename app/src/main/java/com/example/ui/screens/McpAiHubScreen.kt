@@ -482,12 +482,12 @@ private fun ApiKeySettingsDialog(
     onSaveKey: (String) -> Unit,
     onClearKey: () -> Unit
 ) {
-    var keyInput by remember { mutableStateOf("") }
+    var keyInput by remember(provider) { mutableStateOf("") }
     var showPlain by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xEB0E172C),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -780,7 +780,7 @@ private fun AddCustomMcpDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xEB0E172C),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text("Add Custom MCP Provider", style = MaterialTheme.typography.titleLarge)
         },

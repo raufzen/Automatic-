@@ -1,6 +1,7 @@
 package com.example.engine
 
 import com.example.model.McpToolDescriptor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -56,7 +57,8 @@ class CustomMcpClient {
             val addr = InetAddress.getByName(host)
             addr.isLoopbackAddress || addr.isAnyLocalAddress || addr.isLinkLocalAddress || addr.isSiteLocalAddress
         } catch (_: Exception) {
-            false
+            // Fail closed: an unresolvable/suspicious host is treated as blocked.
+            true
         }
     }
 
@@ -120,6 +122,8 @@ class CustomMcpClient {
                     rawToolsJson = toolsArr.toString()
                 )
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -162,6 +166,8 @@ class CustomMcpClient {
             } else {
                 Result.success(resultObj?.toString() ?: resp.toString())
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }

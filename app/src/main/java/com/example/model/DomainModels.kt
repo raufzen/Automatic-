@@ -99,7 +99,7 @@ object LinuxDistroCatalog {
             version = "12.9 Bookworm (ARM64 RootFS + MCP Pack)",
             nominalSizeMb = 394,
             description = "Stable Debian Linux workspace (394 MB profile) optimized for long-running MCP automation scripts and structured log pipelines.",
-            archiveUrl = "https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/aarch64/alpine-minirootfs-3.21.3-aarch64.tar.gz",
+            archiveUrl = "https://deb.debian.org/debian/dists/bookworm/main/installer-arm64/current/images/netboot/debian-installer-arm64-netboot.tar.gz",
             packages = listOf("coreutils", "posix-sh", "mcp-cli", "curl-http", "log-tools", "net-diag")
         ),
         LinuxDistroProfile(
@@ -174,5 +174,6 @@ data class BrowserSessionState(
     val whatsappCookiesPresent: Boolean = false,
     val telegramCookiesPresent: Boolean = false,
     val instagramCookiesPresent: Boolean = false,
-    val lastMcpInspection: String = ""
+    val lastMcpInspection: String = "",
+    val loadError: String? = null
 )
